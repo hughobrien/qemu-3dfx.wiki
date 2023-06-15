@@ -1,17 +1,108 @@
-## Table for MESA_EXTENSION_MAX_YEAR
+# Notes for qemu-3dfx on NixOS
+![244984884-9dffebfc-164c-41f3-b143-819dab8dd6b3](https://github.com/hughobrien/qemu-3dfx/assets/3400690/37870e2e-9b0e-4243-a2c1-d0f9d53b88db)
 
+![244989351-72ef0fa2-b43c-49a7-9564-14aa579a0bf1](https://github.com/hughobrien/qemu-3dfx/assets/3400690/612823a6-4144-4c4a-83c0-30cce9b7841a)
+
+![245951632-2f9355af-f9da-4480-8f6c-7d34fd4c5d2c](https://github.com/hughobrien/qemu-3dfx/assets/3400690/574a9c41-76af-4b4e-ad9d-6eb58dff8a16)
+
+![245990560-634ed218-f451-4a54-ab2e-b146e41196ce](https://github.com/hughobrien/qemu-3dfx/assets/3400690/697a1c5c-c2e4-41f8-a9ca-25f1cdf16eaf)
+
+## General
+I'm running NixOS Unstable on amd64 hardware with a built in GPU, to make things interesting I'm using Sway (wayland).
+```shell
+$ grep -m 1 'model name' /proc/cpuinfo
+model name	: AMD Ryzen 7 PRO 4750GE with Radeon Graphics
+```
+
+`qemu-3dfx` tries to draw the second window (the host's interpretation of the GL calls) over the normal QEMU guest window, this has played havoc with a tiling window manager, and gets even more fun when `Xwayland` gets involved. To resolve this I had to:
+
+* Install the [Spice Guest Tools](https://www.spice-space.org/download/windows/spice-guest-tools/spice-guest-tools-latest.exe) from [here](https://www.spice-space.org/download.html) to get the Virtio display driver. This helps with the display resizing in a way that befuddles the window manager.
+* Set the guest to a fixed, known resolution. I used 1280x960.
+* Tell sway to let any `qemu` and `xwayland` applications float (versus tile) by default.
+* Have sway resize the qemu window to a fixed size, which is the resolution plus some pixels for borders. I worked this out empirically so YMMV.
+* Run with `-display sdl,gl=off` which is the opposite of what the upstream author recommends. Without this the main guest window remains obscured even after the 3d window has closed.
+* Rum with `-smp 1` or suffer annoying stuttering. See the `qemu.sh` script (below) for more.
+
+sway config:
+```
+for_window [app_id=".qemu-.*"] {
+  floating enable
+  resize set width 1284px
+  resize set height 964px
+}
+
+for_window [shell="xwayland"] {
+  floating enable
+}
+```
+
+## Nix Channel
+Add the `qemu-rebase` branch of my `nixpkgs` fork if you'd like to run this yourself. Alternatively you can just checkout the code and start a shell referencing the filesystem path. Something like this:
+```shell
+nix-shell --command ./qemu.sh -I nixpkgs=/data/nixpkgs -p "[qemu_3dfx qemu_3dfx_wrappers cdrkit]"
+```
+The `qemu.sh` script is available below. I will not be providing binaries, they are available from the original author.
+
+## Qemu
+QEMU has an excellent existing derivation on NixOS so all we need to do is [merge the upstream patches](https://github.com/hughobrien/nixpkgs/blob/qemu-rebase/pkgs/applications/virtualization/qemu/default.nix#L148) into it.
+
+[Upstream](https://github.com/kjliew/qemu-3dfx/blob/master/00-qemu720-mesa-glide.patch) targets QEMU 7.2.0 for their patches, but 8.0.2 has been released and the patch seems compatible once a simple [function rename](https://github.com/hughobrien/nixpkgs/blob/3394f5b381826e06c37e010bb05652854fb80c9e/pkgs/applications/virtualization/qemu/default.nix#L148) is accounted for.
+
+References to the OpenGLide libraries are also added but try as I might I can't seem to find the right way to get these to survive the `rstrip` process. I suspect I need to edit the `meson.build` file but I didn't have much luck. As an ugly workaround I patch the full path of the libraries into the QEMU code. A `LD_PRELOAD` wrapper would also work.
+
+The QEMU patch and the guest wrappers each look for a 'signature' (the git short sha) to ensure they're a matched pair, because of this it's not such a terrible idea to bind the QEMU build to the wrappers as I have done.
+
+You'll see `3dfx` mentioned:
+```shell
+$ qemu --version
+QEMU emulator version 8.0.2
+Copyright (c) 2003-2022 Fabrice Bellard and the QEMU Project developers
+  featuring qemu-3dfx@0f2faac-01:03:22 May 31 2023 build
+```
+
+## Guest Wrappers
+These are DLLs which run on the **Guest** and intercept the game's calls to Glide/GL and smuggle them over the `Guest<->Host` link added by `qemu-3dfx`. They are then interpreted on the host side and displayed in a host window. I've added a [nix derivation](https://github.com/hughobrien/nixpkgs/blob/qemu-rebase/pkgs/applications/virtualization/qemu-3dfx-wrappers/default.nix) for them so we can build them using the nix machinery.
+
+There are a few parts to building the [wrappers](https://github.com/kjliew/qemu-3dfx/tree/master/wrappers) which are handled by the [config wrapper](https://github.com/kjliew/qemu-3dfx/blob/master/scripts/conf_wrapper) script. They each need different compilers.
+If we only wanted to target win32 we could ignore the two other ancient ones, but where's the fun in that?
+
+|Library Type|Compiler|Purpose|Used by|
+|-----------|---------|-------|-------|
+|DLL|MinGW32|Win32 dynamic libraries|Mesa & Glide|
+|OVL|Watcom|[Old DOS-ish mmap-esque format](https://www.filetypeadvisor.com/extension/ovl)|Glide|
+|DXE|DJGPP|[DLLs for DOS](https://delorie.com/djgpp/doc/utils/utils_19.html)|Glide|
+
+### MinGW32
+"Minimalist GNU for Windows". Allows for the creation of binaries and libraries that run on windows, without using the [MSVC](https://en.wikipedia.org/wiki/Microsoft_Visual_C%2B%2B) compiler and headers. Forked as `Mingw-w64` for 64-bit but that later grew to incorporate 32 bit also. If you've used MSYS2 then you've used MinGW.
+
+Nix doesn't *really* target windows, but it turns out that mingw [is available for cross-compilation purposes](https://github.com/hughobrien/nixpkgs/blob/3394f5b381826e06c37e010bb05652854fb80c9e/pkgs/applications/virtualization/qemu-3dfx-wrappers/default.nix#L4), so it's easy to add to our derivation.
+
+### Watcom
+> [Doom](https://en.wikipedia.org/wiki/Doom_(1993_video_game)), [Descent](https://en.wikipedia.org/wiki/Descent_(video_game)), [Magic Carpet](https://en.wikipedia.org/wiki/Magic_Carpet_(video_game)), [Grand Theft Auto](https://en.wikipedia.org/wiki/Grand_Theft_Auto_(video_game)), [System Shock](https://en.wikipedia.org/wiki/System_Shock), Fast Attack, [Atomic Bomberman](https://en.wikipedia.org/wiki/Atomic_Bomberman), [Duke Nukem 3D](https://en.wikipedia.org/wiki/Duke_Nukem_3D) and [Fallout](https://en.wikipedia.org/wiki/Fallout_(video_game)) are among well known games that were compiled with Watcom C and [DOS/4GW](https://en.wikipedia.org/wiki/DOS/4GW).[[3]](https://en.wikipedia.org/wiki/Watcom#cite_note-3)
+>
+> From [Wikipedia](https://en.wikipedia.org/wiki/Watcom)
+
+Watcom is 1980's software that has re-appeared as [open-watcom](https://github.com/open-watcom/open-watcom-v2) providing linux native binaries, however upstream `qemu-3dfx` uses the *much* older 1.9 version. This is actually already packaged for nixos ([both versions)](https://search.nixos.org/packages?channel=unstable&query=watcom) and [uses](https://github.com/NixOS/nixpkgs/blob/0eeebd64de89e4163f4d3cf34ffe925a5cf67a05/pkgs/development/compilers/open-watcom/bin.nix#L5) usermode qemu under the hood, so we can just drop it right into our derivation.
+
+### DJGPP
+Like MinGW but for DOS, also 1980's vintage. Unfortunately not available in NixOS, so we'll have to add it. Compiling [DJGPP](https://en.wikipedia.org/wiki/DJGPP) seems to be based mostly based on tribal knowledge, but a few people have made [buildscripts](https://github.com/andrewwutw/build-djgpp) to make it more pleasant. Rather than start from scratch I've ported one of these scripts to NixOS.
+
+[Upstream uses the i686 compiler target](https://github.com/kjliew/qemu-3dfx/blob/0f2faac7ade56c666fd8ee0cf2c5dafec60631ec/wrappers/3dfx/dxe/Makefile#L3) which I can't find much information about, and isn't the default from this particular buildscript. Thankfully [this comment](https://github.com/andrewwutw/build-djgpp/issues/45#issuecomment-1484010755) seems to handle it. I've integrated it into [my port of DJGPP to NixOS](https://github.com/NixOS/nixpkgs/pull/237151/files#diff-b89bbef1212bc899b3c5ccdece3f7458f65deb127bfd12656999c5e8136af403R36) (awaiting merge to nixpkgs).
+
+Note i586 had MMX, so the benefits for i686 may not be substantial. It's not clear why upstream uses it over the `i586` version.
+
+### Gendef
+A utility script needed by the mingw compiler. I've ported it and merged to [nixpkgs](https://github.com/NixOS/nixpkgs/pull/237248/files).
+
+## OpenGLide
+> OpenGLide is a Glide to OpenGL wrapper. It emulates a Voodoo board so you can run old Windows Glide games by translating Glide calls into OpenGL.
+
+When the Guest emits Glide calls they have be converted to OpenGL calls before the Host can execute them, the Host uses OpenGLide to do this, so it's a required library. [Upstream](https://github.com/kjliew/qemu-xtra) uses a patched version of OpenGLide, though I [don't yet know the changes](https://github.com/hughobrien/qemu-3dfx/issues/29). I've packaged it for NixOS [here](https://github.com/hughobrien/nixpkgs/blob/qemu-rebase/pkgs/development/libraries/openglidekjl/default.nix).
+
+## Table for MESA_EXTENSION_MAX_YEAR
 Use `export MESA_EXTENSION_MAX_YEAR=X`
 
 |Application|Year|
 |-----------|----|
 |3D ExerciZer|1999|
 
-## Openglide
-[Upstream](https://github.com/kjliew/qemu-xtra) uses a [patched](https://github.com/hughobrien/qemu-3dfx/issues/29) version of openglide to allow the host to render the glide calls on mesa. I've packaged it for NixOS [here](https://github.com/hughobrien/nixpkgs/blob/qemu-rebase/pkgs/development/libraries/openglidekjl/default.nix).
-
-## DJGPP
-[Upstream uses the i686 compiler target](https://github.com/kjliew/qemu-3dfx/blob/0f2faac7ade56c666fd8ee0cf2c5dafec60631ec/wrappers/3dfx/dxe/Makefile#L3) but all I can find pre-built are i586 from [here](https://github.com/andrewwutw/build-djgpp).
-
-Note i586 had MMX, so the benefits for i686 may not be substantial. It's not clear why it was chosen.
-
-[This comment](https://github.com/andrewwutw/build-djgpp/issues/45#issuecomment-1484010755) on the andrewwutw build script seems to handle it. I've modified it and integrated it into [my port of DJGPP to NixOS](https://github.com/NixOS/nixpkgs/pull/237151/files#diff-b89bbef1212bc899b3c5ccdece3f7458f65deb127bfd12656999c5e8136af403R36).
