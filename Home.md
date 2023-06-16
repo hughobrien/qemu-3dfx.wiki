@@ -89,7 +89,9 @@ Like MinGW but for DOS, also 1980's vintage. Unfortunately not available in NixO
 
 [Upstream uses the i686 compiler target](https://github.com/kjliew/qemu-3dfx/blob/0f2faac7ade56c666fd8ee0cf2c5dafec60631ec/wrappers/3dfx/dxe/Makefile#L3) which I can't find much information about, and isn't the default from this particular buildscript. Thankfully [this comment](https://github.com/andrewwutw/build-djgpp/issues/45#issuecomment-1484010755) seems to handle it. I've integrated it into [my port of DJGPP to NixOS](https://github.com/NixOS/nixpkgs/pull/237151/files#diff-b89bbef1212bc899b3c5ccdece3f7458f65deb127bfd12656999c5e8136af403R36) (awaiting merge to nixpkgs).
 
-Note i586 had MMX, so the benefits for i686 may not be substantial. It's not clear why upstream uses it over the `i586` version.
+Notes:
+* i586 had MMX, so the benefits for i686 may not be substantial. It's not clear why upstream uses it over the `i586` version.
+* Upstream uses the `dxe3gen` tool which is part of DJGPP but requires a little finagling to be exposed to NixOS. Details in the derivation.
 
 ## Gendef
 A utility script needed by the mingw compiler. I've ported it and merged to [nixpkgs](https://github.com/NixOS/nixpkgs/pull/237248/files).
@@ -171,4 +173,3 @@ REGEDIT4
 "ScaleWindow"=dword:00000400
 "UseGLSL"="disabled"
 ```
-
