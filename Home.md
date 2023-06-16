@@ -41,7 +41,7 @@ Add the `qemu-rebase` branch of my `nixpkgs` fork if you'd like to run this your
 ```shell
 nix-shell --command ./qemu.sh -I nixpkgs=/data/nixpkgs -p "[qemu_3dfx qemu_3dfx_wrappers cdrkit]"
 ```
-The `qemu.sh` script is available below. I will not be providing binaries, they are available from the original author.
+The `qemu.sh` script is available below. I will not be providing binaries, they are available from the original author. I'm also not currently interested in the USB Gamepad support the author has added (USB passthrough may work here).
 
 # Qemu
 QEMU has an excellent existing derivation on NixOS so all we need to do is [merge the upstream patches](https://github.com/hughobrien/nixpkgs/blob/qemu-rebase/pkgs/applications/virtualization/qemu/default.nix#L148) into it.
@@ -117,22 +117,58 @@ TODO
   * `wine-get install 7.0.2 {d3d8,ddraw}` - likely a custom script
 * Uses QEMU Bochs SVGA, 1200x900@32
   * Has also used VBE miniport 1024x768@32
+  * Has also used QXL
 * Uses Ultraedit32, a hex editor. Possibly for DLL renaming ([DX7/DDRAW DLL loop](https://web.archive.org/web/20151224173752/http://wiki.winehq.org/WineD3DOnWindows))
 * `0f2faac` build of `mesapt` in use (most recent published)
 * Uses Iris Xe chip
 * Uses DaemonTools
 * Uses QEMU's VFAT tool
+* Uses Huawei MateBook D (AMD) Ryzen 2500U
+* Has previously used an NVIDIA chip
+* Uses `qemu-system-i386` when on an M1. Estolls `kvm` so likely in use on amd64 systems.
 * Uses WineD3D on XP beyond what [Dossena](https://fdossena.com/?p=wined3d/index.frag) has available (1.7.52)
 
 |WineD3D Version|Game|Files|Resolution|
 |---------------|----|-----|----------|
 |1.8.7|Appears in Video|||
 |1.9.7|Appears in Video|||
-|2.0.5|[Gothic](https://www.youtube.com/watch?v=_cTy6CLkZbE)|ddraw, wined3d, opengl32|1024x768
-|3.0.5|Appears in Video|||
-|4.12.1|Appears in Video|||
+|2.0.5|[Gothic](https://www.youtube.com/watch?v=_cTy6CLkZbE)|ddraw, wined3d, opengl32|1024x768@32
+|3.0.5|[Dark Forces II & Mysteries of the Sith](https://www.youtube.com/watch?v=VzHcL_ul61s)|ddraw, wined3d, opengl32|1024x768@16|
+|4.12.1|[King's Quest VII](https://www.youtube.com/watch?v=k-OLEqylgwU)|ddraw, wined3d, opengl32|640x480|
+|5.0.3|[Grand Prix 3](https://www.youtube.com/watch?v=YtvJrvKejY0)|?|800x600|
 |5.0.5|Appears in Video|||
 |6.0.2|Appears in Video|||
 |6.0.4|[Silent Hill 2](https://www.youtube.com/watch?v=kxtqXYd0XP8)|?|1200x900|
 |7.0.2|[Silent Hill 3](https://www.youtube.com/watch?v=kxtqXYd0XP8)|d3d8, wined3d, opengl32|1200x900|
 |7.0.2|[Silent Hill 4](https://www.youtube.com/watch?v=kxtqXYd0XP8)|ddraw d3d8, wined3d, opengl32|1200x900|
+
+# Misc
+## Dark Forces II / Mysteries of the Sith Registry Edit
+```
+REGEDIT4
+[HKEY_CURRENT_USER\Software\Wine\AppDefaults\jk.exe\Direct3D]
+"ScaleWindow"=dword:028001e0
+[HKEY_CURRENT_USER\Software\Wine\AppDefaults\jkm.exe\Direct3D]
+"ScaleWindow"=dword:028001e0
+
+[HKEY_CURRENT_USER\Software\Wine\Direct3D]
+"SwapInterval"=dword:00000000
+"VideoMemorySize"="256"
+```
+
+## King's Quest VIII Registry Edit
+```
+REGEDIT4
+[HKEY_CURRENT_USER\Software\Wine\AppDefaults\mask.exe\Direct3D]
+"ScaleWindow"=dword:828001e0
+"UseGLSL"="disabled"
+```
+
+## Ultim@te Race Pro Registry Edit
+```
+REGEDIT4
+[HKEY_CURRENT_USER\Software\Wine\AppDefaults\Ultim@te Race Pro.exe\Direct3D]
+"ScaleWindow"=dword:00000400
+"UseGLSL"="disabled"
+```
+
