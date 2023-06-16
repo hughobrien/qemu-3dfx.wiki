@@ -110,3 +110,14 @@ Use `export MESA_EXTENSION_MAX_YEAR=X`
 
 # qemu.sh
 TODO
+
+# Observations from KJL Videos
+[Youtube Channel](https://www.youtube.com/@qemu-3dfx)
+* use of tool called `wine-get`
+* `0f2faac` build in use (most recent published)
+* Uses Iris Xe chip
+* Uses WineD3D on XP beyond what [Dossena](https://fdossena.com/?p=wined3d/index.frag) has available (1.7.52)
+
+|WineD3D Version|Game|
+|---------------|----|
+|6.0.4|Silent Hill 2|
