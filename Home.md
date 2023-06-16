@@ -100,9 +100,13 @@ A utility script needed by the mingw compiler. I've ported it and merged to [nix
 When the Guest emits Glide calls they have be converted to OpenGL calls before the Host can execute them, the Host uses OpenGLide to do this, so it's a required library. [Upstream](https://github.com/kjliew/qemu-xtra) uses a patched version of OpenGLide, though I [don't yet know the changes](https://github.com/hughobrien/qemu-3dfx/issues/29). I've packaged it for NixOS [here](https://github.com/hughobrien/nixpkgs/blob/qemu-rebase/pkgs/development/libraries/openglidekjl/default.nix).
 
 ## Table for MESA_EXTENSION_MAX_YEAR
+Some games freak out if they see more GL extensions than they're used to. We can restrain it with an environment variable read by QEMU (and subsequently mesa). Different games want different values.
+
 Use `export MESA_EXTENSION_MAX_YEAR=X`
 
 |Application|Year|
 |-----------|----|
 |3D ExerciZer|1999|
 
+## qemu.sh
+TODO
