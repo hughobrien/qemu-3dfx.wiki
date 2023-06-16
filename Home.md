@@ -122,12 +122,14 @@ TODO
   * Has also used QXL
 * Uses Ultraedit32, a hex editor. Possibly for DLL renaming ([DX7/DDRAW DLL loop](https://web.archive.org/web/20151224173752/http://wiki.winehq.org/WineD3DOnWindows))
 * `0f2faac` build of `mesapt` in use (most recent published)
-* Uses Iris Xe chip
+* Has various Systems:
+  * Iris Xe chip
+  * Has previously used an NVIDIA chip
+  * M1
+  * Huawei MateBook D (AMD) Ryzen 2500U
 * Uses DaemonTools
 * Uses QEMU's VFAT tool
-* Uses Huawei MateBook D (AMD) Ryzen 2500U
-* Has previously used an NVIDIA chip
-* Uses `qemu-system-i386` when on an M1. Estolls `kvm` so likely in use on amd64 systems.
+* Uses * Uses `qemu-system-i386` when on an M1. Estolls `kvm` so likely in use on amd64 systems.
 * Uses WineD3D on XP beyond what [Dossena](https://fdossena.com/?p=wined3d/index.frag) has available (1.7.52)
 
 |WineD3D Version|Game|Files|Resolution|
