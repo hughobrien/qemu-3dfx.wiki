@@ -113,11 +113,26 @@ TODO
 
 # Observations from KJL Videos
 [Youtube Channel](https://www.youtube.com/@qemu-3dfx)
-* use of tool called `wine-get`
-* `0f2faac` build in use (most recent published)
+* Use of tool called `wine-get`, seems to install the requested WD3D driver versions
+  * `wine-get install 7.0.2 {d3d8,ddraw}` - likely a custom script
+* Uses QEMU Bochs SVGA, 1200x900@32
+  * Has also used VBE miniport 1024x768@32
+* Uses Ultraedit32, a hex editor. Possibly for DLL renaming ([DX7/DDRAW DLL loop](https://web.archive.org/web/20151224173752/http://wiki.winehq.org/WineD3DOnWindows))
+* `0f2faac` build of `mesapt` in use (most recent published)
 * Uses Iris Xe chip
+* Uses DaemonTools
+* Uses QEMU's VFAT tool
 * Uses WineD3D on XP beyond what [Dossena](https://fdossena.com/?p=wined3d/index.frag) has available (1.7.52)
 
-|WineD3D Version|Game|
-|---------------|----|
-|6.0.4|Silent Hill 2|
+|WineD3D Version|Game|Files|Resolution|
+|---------------|----|-----|----------|
+|1.8.7|Appears in Video|||
+|1.9.7|Appears in Video|||
+|2.0.5|[Gothic](https://www.youtube.com/watch?v=_cTy6CLkZbE)|ddraw, wined3d, opengl32|1024x768
+|3.0.5|Appears in Video|||
+|4.12.1|Appears in Video|||
+|5.0.5|Appears in Video|||
+|6.0.2|Appears in Video|||
+|6.0.4|[Silent Hill 2](https://www.youtube.com/watch?v=kxtqXYd0XP8)|?|1200x900|
+|7.0.2|[Silent Hill 3](https://www.youtube.com/watch?v=kxtqXYd0XP8)|d3d8, wined3d, opengl32|1200x900|
+|7.0.2|[Silent Hill 4](https://www.youtube.com/watch?v=kxtqXYd0XP8)|ddraw d3d8, wined3d, opengl32|1200x900|
