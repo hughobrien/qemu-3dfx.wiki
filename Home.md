@@ -1,4 +1,6 @@
 # Notes for qemu-3dfx on NixOS
+[Watch this video](https://www.youtube.com/watch?v=T43ni7mssww) if not familiar.
+
 ![244984884-9dffebfc-164c-41f3-b143-819dab8dd6b3](https://github.com/hughobrien/qemu-3dfx/assets/3400690/37870e2e-9b0e-4243-a2c1-d0f9d53b88db)
 
 ![244989351-72ef0fa2-b43c-49a7-9564-14aa579a0bf1](https://github.com/hughobrien/qemu-3dfx/assets/3400690/612823a6-4144-4c4a-83c0-30cce9b7841a)
@@ -91,7 +93,7 @@ Like MinGW but for DOS, also 1980's vintage. Unfortunately not available in NixO
 
 Notes:
 * i586 had MMX, so the benefits for i686 may not be substantial. It's not clear why upstream uses it over the `i586` version.
-* Upstream uses the `dxe3gen` tool which is part of DJGPP but requires a little finagling to be exposed to NixOS. Details in the derivation.
+* Upstream uses the [`dxe3gen`](https://delorie.com/djgpp/doc/utils/utils_19.html) tool which is part of DJGPP but requires a little finagling to be exposed to NixOS. Details in the derivation.
 
 ## Gendef
 A utility script needed by the mingw compiler. I've ported it and merged to [nixpkgs](https://github.com/NixOS/nixpkgs/pull/237248/files).
@@ -109,6 +111,8 @@ Use `export MESA_EXTENSION_MAX_YEAR=X`
 |Application|Year|
 |-----------|----|
 |3D ExerciZer|1999|
+|Star Wars: KotOR|2003|
+|NFS: Porche Unleashed|2004|
 
 # qemu.sh
 TODO
@@ -117,6 +121,7 @@ TODO
 [Youtube Channel](https://www.youtube.com/@qemu-3dfx)
 * Use of tool called `wine-get`, seems to install the requested WD3D driver versions
   * `wine-get install 7.0.2 {d3d8,ddraw}` - likely a custom script
+  * Details shown in [this video](https://www.youtube.com/watch?v=4J9Br9ojkhg)
 * Uses QEMU Bochs SVGA, 1200x900@32
   * Has also used VBE miniport 1024x768@32
   * Has also used QXL
@@ -127,9 +132,10 @@ TODO
   * Has previously used an NVIDIA chip
   * M1
   * Huawei MateBook D (AMD) Ryzen 2500U
-* Uses DaemonTools
+* Uses DaemonTools (sometimes `cdemu`)
 * Uses QEMU's VFAT tool
-* Uses * Uses `qemu-system-i386` when on an M1. Estolls `kvm` so likely in use on amd64 systems.
+* Uses `virtio-win-0.1.141_x86.vfd`
+* Uses * Uses `qemu-system-i386` when on an M1. Estolls `kvm` so likely in use on amd64 systems (confirmed).
 * Uses WineD3D on XP beyond what [Dossena](https://fdossena.com/?p=wined3d/index.frag) has available (1.7.52)
 
 |WineD3D Version|Game|Files|Resolution|
@@ -139,14 +145,18 @@ TODO
 |2.0.5|[Gothic](https://www.youtube.com/watch?v=_cTy6CLkZbE)|ddraw, wined3d, opengl32|1024x768@32
 |3.0.5|[Dark Forces II & Mysteries of the Sith](https://www.youtube.com/watch?v=VzHcL_ul61s)|ddraw, wined3d, opengl32|1024x768@16|
 |4.12.1|[King's Quest VII](https://www.youtube.com/watch?v=k-OLEqylgwU)|ddraw, wined3d, opengl32|640x480|
-|5.0.3|[Grand Prix 3](https://www.youtube.com/watch?v=YtvJrvKejY0)|?|800x600|
-|5.0.5|Appears in Video|||
-|6.0.2|Appears in Video|||
+|5.0.3|[Grand Prix 3](https://www.youtube.com/watch?v=YtvJrvKejY0), [Warhammer Dark Omen](https://www.youtube.com/watch?v=WVF7C0YNuqw)|?|800x600|
+|5.0.5|[3dMark03](https://www.youtube.com/watch?v=gSuj7yKRjLo) - Score 8230 (Win) 8516 (Arch) |||
+|6.0.2|[3dMark99Max](https://www.youtube.com/watch?v=fze-YZ3dmns)|||
 |6.0.4|[Silent Hill 2](https://www.youtube.com/watch?v=kxtqXYd0XP8)|?|1200x900|
-|7.0.2|[Silent Hill 3](https://www.youtube.com/watch?v=kxtqXYd0XP8)|d3d8, wined3d, opengl32|1200x900|
+|7.0.1|[Nocturne](https://www.youtube.com/watch?v=ciyW_T8YmhM)|||
 |7.0.2|[Silent Hill 4](https://www.youtube.com/watch?v=kxtqXYd0XP8)|ddraw d3d8, wined3d, opengl32|1200x900|
 
 # Misc
+## Prior Work
+A very similar OpenGL trap method is described by the [Yocto project](https://wiki.yoctoproject.org/wiki/images/3/3e/QEMU_GL_in_Yocto.pdf)
+![screenshot-2023-06-16T14:55:58-04:00](https://github.com/hughobrien/qemu-3dfx/assets/3400690/1883b20b-636c-4587-b132-6561f8ba2c3f)
+
 ## Dark Forces II / Mysteries of the Sith Registry Edit
 ```
 REGEDIT4
@@ -175,3 +185,55 @@ REGEDIT4
 "ScaleWindow"=dword:00000400
 "UseGLSL"="disabled"
 ```
+
+## Star Wars Kotor `wrapgl32.ext`
+[Video](https://www.youtube.com/watch?v=TsszZ260o2g) description mentions:
+> The game's advanced graphics "Frame Buffer Effects" and "Soft Shadows" are fully restored with NVIDIA GPUs on modern Windows and Linux, delivering the BEST and HIGHEST quality in retro gaming.  The "Frame Buffer Effects" depends on NV_register_combiners and NV_register_combiners2 while "Soft Shadows" depends on WGL_NV_render_texture_rectangle. While the game also supported ATI extensions circa-2000, AMD GPUs dropped most of them in their recent Windows drivers update. Intel had no business interests in OpenGL PC gaming back then, so it left no legacy to maintain. A tribute to NVIDIA OpenGL, it is likely the ONLY GPU that retains many obscured legacy OpenGL extensions used widely in PC games and consistent on both Windows and Linux.
+```
+ContextMSAA,1
+ExtensionsYear,2003
++GL_NV_fence
++GL_NV_register_combiners
++GL_NV_register_combiners2
++GL_NV_texture_shader
++WGL_NV_render_texture_rectangle
+```
+
+## [Warhammer Dark Omen](https://www.youtube.com/watch?v=WVF7C0YNuqw)
+Requires a bit flip in `ENGREL.EXE`.
+> It still requires a 1-byte patch that replaces Flip with Blit to screen.
+```
+000BD0A8: 00 01
+````
+
+## VM Addons Script
+[Shown here](https://www.youtube.com/watch?v=T43ni7mssww)
+```
+VMAddons for qemu-3dfx@948e060
+All rights reserved.
+
+Usage: wine-get command <version> <dd> <path>
+Addons=/e/win32/wine
+Available commands:
+    install     - install <version> DLLs
+    update      - update DLLs
+    upgrade     - <down/up>grade DLLs to <version>
+    version     - query DLLs version
+    updogl      - update OPENGL32.DLL
+    re4gen      - generate REGEDIT4 import
+    glinfo      - dump OpenGL details
+    ddthru      - one-time System Update for DirectX
+
+$ wine-get ddthru
+Windows NT-5.1
+Driver installed
+Driver started
+fxLibInit OK
+fxMapLinear OK,0048f000
+SYSTEMDIR at C:\WINDOWS/system32
+SUCCESS: DDTHRU/XP installed
+```
+This then triggers Windows File Protection. Likely it's replacing the system DirectDraw (DD), may also be updating references via binary patching.
+
+## Vsync
+VSYNC off may be a cause of audio crackling
