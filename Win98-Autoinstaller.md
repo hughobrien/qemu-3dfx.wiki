@@ -1,0 +1,89 @@
+```bash
+#!/usr/bin/env bash
+set -euo pipefail
+
+sleep_scale=1
+
+monitor="socat - UNIX-CONNECT:/tmp/qemu-$(basename $PWD).sock"
+cmd() { echo "$1" | $monitor; }
+send() { ruby ./sendkeys "$1" | $monitor; }
+slp() { sleep $(($1*$sleep_scale)); }
+
+cmd 'change fd "sources/patcher9x-0.8.50-boot.ima"'
+cmd 'boot_set a'
+cmd 'system_reset'
+
+slp 2
+send '<ret>'
+slp 5
+
+send 'fdisk<ret>'
+send '<ret>'
+send '<ret>'
+send '1<ret>'
+send '<ret>'
+send '<esc>'
+send '<esc>'
+send '<esc>'
+
+cmd 'change cd "sources/EN_WIN98SE_115_OEM_WPLUS.ISO"'
+cmd 'system_reset'
+slp 2
+send '<ret>'
+slp 5
+
+send 'format C: /V:win98 /Q<ret>'
+slp 1
+send 'yes<ret>'
+slp 3
+
+send 'xcopy /E /H /I D: C:\win98cd<ret>'
+slp 120
+send 'patch9x -auto -no-backup C:\win98cd\win98<ret>'
+date
+slp 40
+cmd 'change fd "sources/Windows 98 Boot Disk.IMA"'
+cmd 'system_reset'
+slp 2
+send '2<ret>'
+slp 30
+send 'C:\win98cd\setup<ret>'
+send '<ret>'
+slp 40
+
+send '<ret>'
+slp 40
+
+send '<ret>'
+slp 10
+
+send '<ret>'
+send '<ret>'
+send 'qemu<ret>'
+send '<ret>'
+
+send '<ret>'
+slp 5
+send '<tab><ret>'
+send '<ret>'
+cmd 'eject fd'
+send '<ret>'
+send '<ret>'
+
+slp 100
+cmd 'eject cd'
+send '<ret>'
+send '<ret>'
+
+slp 10
+send 'User<ret>'
+send '<tab><ret>'
+send 'VP9VVVJW7QMHY6WJK47RM2KGJ<ret>'
+slp 1
+send '<ret>'
+
+slp 120
+send '<tab><tab><tab><tab><tab><tab><tab>'
+send '<down><down><down><down><down><down><down>'
+send '<tab><tab><ret>'
+```
