@@ -70,7 +70,7 @@ cmd 'eject fd'
 send '<ret>'
 send '<ret>'
 
-slp 100
+slp 120
 cmd 'eject cd'
 send '<ret>'
 send '<ret>'
